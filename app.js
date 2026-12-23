@@ -46,13 +46,13 @@ function settings(){
 }
 const moves=i=>plans[i][3].split('|')
 function preview(i){
- show(plans[i][0],`<p>${plans[i][2]} · Estimasi ${plans[i][1]} menit</p>${moves(i).map(m=>'<div class="entry">'+m+'</div>').join('')}<button class="primary" onclick="start(${i})">${icon('play')} Mulai sesi</button>`)
+ show(plans[i][0],`<p>${plans[i][2]} · Estimasi ${plans[i][1]} menit</p>${exerciseRows(i)}<button class="primary" onclick="start(${i})">${icon('play')} Mulai sesi</button>`)
 }
 const duration=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
 function start(i){
  let since=Date.now(),elapsed=0,running=true
  const total=()=>elapsed+(running?Date.now()-since:0)
- show(plans[i][0],`<div id="timer">00:00</div><button id="pause" class="sub">Jeda</button><p>Tandai setiap gerakan yang sudah selesai.</p>${moves(i).map(m=>`<button class="check">○ ${m}</button>`).join('')}<button class="primary" disabled id="finish">Selesaikan sesi</button>`)
+ show(plans[i][0],`<div id="timer">00:00</div><button id="pause" class="sub">Jeda</button><p>Tandai setiap gerakan yang sudah selesai.</p>${exerciseRows(i,true)}<button class="primary" disabled id="finish">Selesaikan sesi</button>`)
  const timer=$('#timer'),interval=setInterval(()=>timer.textContent=duration(Math.floor(total()/1000)),250)
  modal.onclose=()=>{clearInterval(interval);modal.onclose=null}
  $('#pause').onclick=e=>{elapsed=total();since=Date.now();running=!running;e.target.textContent=running?'Jeda':'Lanjutkan'}

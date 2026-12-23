@@ -55,7 +55,20 @@ dialog .row button,.week .row button{width:44px;height:44px;margin:-6px}
  #finish:disabled{opacity:1;background:#34393b;color:#abb0b2}
 }
 @media(max-width:385px){.card .round{display:none}.card h3{font-size:16px}.card>div{padding:0 9px}.week{padding:14px}}
+
+.exercise{position:relative;border-bottom:1px solid #373c40}
+.exercise .check{padding-right:92px;border:0;text-align:left;line-height:1.5}
+.exercise summary{display:flex;gap:9px;align-items:center;cursor:pointer;min-height:52px;font-weight:600}
+.exercise summary::-webkit-details-marker{display:none}
+.exercise summary svg{width:15px}
+.check+details summary{position:absolute;right:0;top:0;color:var(--lime);font-size:13px;gap:5px}
+details[open] summary{color:var(--lime)}
+.demo{padding:12px;background:#101315;border-radius:14px;margin:0 0 12px;text-align:center}
+.demo svg{display:block;width:100%;height:clamp(130px,23dvh,190px)}
+.demo button{margin:auto;color:var(--lime);min-height:44px;font-size:14px}
+.demo p{line-height:1.5;text-align:left;color:#dde1e4;margin:0;font-size:14px}
+dialog{scroll-padding-bottom:74px}
 </style>
 <header><div><div class="logo"><svg viewBox="0 0 44 34" fill="currentColor"><path d="M0 28 12 5h8L8 28zm13 0L25 5h8L21 28zm13 0L38 5h6L32 28z"/></svg>MY<span>FIT</span></div><nav></nav><button class="avatar" onclick="settings()" aria-label="Profil"></button></div></header>
 <main></main><dialog></dialog>
-<script src="app.js"></script></html>
+<script src="app.js"></script><script src="guides.js"></script></html>
