@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),modal=$('dialog')
-const paths={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',stats:'M4 20V10h3v10zM11 20V4h3v16zM18 20v-7h3v7z',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',bar:'M4 6v12M8 4v16M16 4v16M20 6v12M1 12h22',arrow:'M4 12h16m-7-7 7 7-7 7',play:'M6 4v16l13-8z',edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',x:'M5 5l14 14M5 19 19 5',bolt:'M14 2 4 14h7l-1 8 10-13h-7z'}
+const paths={food:'M4 3v7q3 4 6 0V3M7 3v18M19 3q-6 4-5 11h5M19 3v18',home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',stats:'M4 20V10h3v10zM11 20V4h3v16zM18 20v-7h3v7z',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',bar:'M4 6v12M8 4v16M16 4v16M20 6v12M1 12h22',arrow:'M4 12h16m-7-7 7 7-7 7',play:'M6 4v16l13-8z',edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',x:'M5 5l14 14M5 19 19 5',bolt:'M14 2 4 14h7l-1 8 10-13h-7z'}
 const icon=k=>`<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="${k=='play'?'currentColor':'none'}"><path d="${paths[k]}"/></svg>`
 const plans=[
 ['Upper Body',30,'Menengah','Pemanasan bahu|Dumbbell curl × 12|Shoulder press × 10|Dumbbell row × 12|Push-up × 8|Peregangan bahu'],
@@ -38,10 +38,12 @@ function week(){
 const meta=i=>`<div class="meta">${icon('clock')}${plans[i][1]} menit<i></i>${icon('bar')}${plans[i][3].split('|').length} gerakan</div>`
 function cards(ids){return '<div class="cards">'+ids.map(i=>`<button class="card box" onclick="preview(${i})"><img src="${i}.jpg" alt=""><strong class="badge">${plans[i][2]}</strong><div class="row"><div><h3>${plans[i][0]}</h3>${meta(i)}</div><div class="round">${icon('arrow')}</div></div></button>`).join('')+'</div>'}
 function render(n=page){
+ if(n===3&&page!==3)foodDay=localDay()
  if(page!==n)window.scrollTo(0,0)
  page=n
- $('nav').innerHTML=['Beranda','Latihan','Progres'].map((t,i)=>`<button onclick="render(${i})" class="${i==n?'active':''}" aria-current="${i==n?'page':'false'}">${icon(['home','bar','stats'][i])}${t}</button>`).join('')
+ $('nav').innerHTML=['Beranda','Latihan','Progres','Makan'].map((t,i)=>`<button onclick="render(${i})" class="${i==n?'active':''}" aria-current="${i==n?'page':'false'}">${icon(['home','bar','stats','food'][i])}${t}</button>`).join('')
  $('.avatar').textContent=data.name.slice(0,2).toUpperCase()
+ if(n===3)return renderFood()
  const i=data.logs.length?(data.logs[0].id+1)%plans.length:0
  $('main').innerHTML=n==0?`<div class="row"><div><h1>Halo, <b id="person"></b>!</h1><p>Siap untuk latihan hari ini?</p></div><div class="meta date">${icon('cal')}${new Date().toLocaleDateString('id-ID',{weekday:'long'})}, ${date(new Date())}</div></div>
  <div class="grid"><section class="hero box" style="background-image:linear-gradient(90deg,#131619 1%,#131619e8 30%,#10131611 90%),url(${i}.jpg)"><div class="tag">${icon('bolt')} LATIHAN HARI INI</div><h2>${plans[i][0]}</h2>${meta(i)}<button class="primary" onclick="preview(${i})">${icon('play')} Mulai latihan</button></section>${week()}</div>
