@@ -64,12 +64,44 @@ function toggleDemo(btn){
 function exerciseRows(i,active=false){
  return moves(i).map((m,j)=>`<div class="exercise">${active?'<button class="check">○ '+m+'</button>':''}<details name="movement" data-guide="${guideIds[i][j]}"><summary aria-label="Contoh ${m}">${icon('play')}${active?'Contoh':m}</summary></details></div>`).join('')
 }
-modal.addEventListener('toggle',event=>{
- const el=event.target
- if(el.tagName!=='DETAILS')return
- el.querySelector('.demo')?.remove()
+// Same order as guides. Shoulder raises start at 06:09.
+const videoIds=["kaOiyULrvck","d_TfENBv38s","6eDlfTDb7Po","6gvmcqr226U","WDIpL0pjun0","h_5_0zAzU5Y","5l-A5_-BPUg","m0GcZ24pK6k","xrPteyQLGAo","wPM8icPu6H8","k8ipHzKeAkQ","pRvzvfxUrK4","ludLE7q8Zas","7TADynT3pZ4","WHUevrqeKIg","zqwK6J3yHfA","aOfniMZY2hk","_1124fj0BeQ","6wJxrfaAZPo","mH5Sfb_KTGg"]
+function videoGuide(id){
+ const video=videoIds[id]
+ const url='https://www.youtube.com/watch?v='+video+(id===0?'&t=369s':'')
+ const embedded=/^https?:$/.test(location.protocol)
+ const play=embedded?'<button class="watch" onclick="playGuide(this)">▶ Putar video</button>':''
+ return `<div class="mediaGuide">
+ <div class="film">${play}<a class="${embedded?'external':'watch'}" target="_blank" rel="noopener" href="${url}">${embedded?'Buka di YouTube ↗':'▶ Tonton di YouTube ↗'}</a>
+ <small>Video instruktur • Perlu internet</small>
+ <p>${guides[id][0]}</p></div>
+ <button class="switchGuide" onclick="switchGuide(this)">Lihat animasi offline</button></div>`
+}
+function playGuide(btn){
+ const id=+btn.closest('details').dataset.guide
+ const frame=document.createElement('iframe')
+ frame.title='Video contoh gerakan'
+ frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'
+ frame.allowFullscreen=true
+ frame.referrerPolicy='strict-origin-when-cross-origin'
+ frame.src='https://www.youtube-nocookie.com/embed/'+videoIds[id]+'?playsinline=1&autoplay=1'+(id===0?'&start=369':'')
+ btn.replaceWith(frame)
+ frame.scrollIntoView({block:'nearest'})
+}
+function switchGuide(btn){
+ const el=btn.closest('details')
+ renderGuide(el,!el.querySelector('.demo'))
+}
+function renderGuide(el,animated){
+ el.querySelector('.mediaGuide')?.remove()
  if(!el.open)return
- el.insertAdjacentHTML('beforeend',demo(+el.dataset.guide))
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)toggleDemo(el.querySelector('button'))
+ const id=+el.dataset.guide
+ el.insertAdjacentHTML('beforeend',animated?
+ '<div class="mediaGuide">'+demo(id)+'<button class="switchGuide" onclick="switchGuide(this)">Kembali ke video</button></div>':videoGuide(id))
+ if(animated&&matchMedia('(prefers-reduced-motion: reduce)').matches)toggleDemo(el.querySelector('.demo button'))
  el.scrollIntoView({block:'nearest'})
+}
+modal.addEventListener('toggle',event=>{
+ if(event.target.tagName==='DETAILS')renderGuide(event.target,!navigator.onLine)
 },true)
+modal.addEventListener('close',()=>modal.querySelectorAll('iframe').forEach(frame=>frame.remove()))
