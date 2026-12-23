@@ -1,0 +1,62 @@
+const $=s=>document.querySelector(s),modal=$('dialog')
+const paths={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',stats:'M4 20V10h3v10zM11 20V4h3v16zM18 20v-7h3v7z',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',bar:'M4 6v12M8 4v16M16 4v16M20 6v12M1 12h22',arrow:'M4 12h16m-7-7 7 7-7 7',play:'M6 4v16l13-8z',edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',cal:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',x:'M5 5l14 14M5 19 19 5',bolt:'M14 2 4 14h7l-1 8 10-13h-7z'}
+const icon=k=>`<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="${k=='play'?'currentColor':'none'}"><path d="${paths[k]}"/></svg>`
+const plans=[
+['Upper Body',30,'Menengah','Pemanasan bahu|Dumbbell curl × 12|Shoulder press × 10|Dumbbell row × 12|Push-up × 8|Peregangan bahu'],
+['Lower Body',25,'Menengah','Pemanasan kaki|Squat × 12|Reverse lunge × 10 per sisi|Glute bridge × 12|Calf raise × 15'],
+['Kardio',20,'Pemula','Jalan santai 5 menit|Jalan cepat 5 menit|Joging 5 menit|Jalan santai 5 menit'],
+['Yoga & Mobilitas',15,'Pemula','Cat-cow × 8|Child’s pose 30 detik|Low lunge 30 detik per sisi|Triangle pose 30 detik per sisi|Relaksasi 2 menit'],
+['Full Body',35,'Menengah','Pemanasan|Squat × 12|Push-up × 10|Dumbbell row × 10|Plank 30 detik|Pendinginan']]
+let data=JSON.parse(localStorage.getItem('myfit-v1')||'null')||{name:'Atlet',goal:3,logs:[]},page=0
+function save(){try{localStorage.setItem('myfit-v1',JSON.stringify(data))}catch{alert('Penyimpanan gagal. Data hanya tersedia sampai halaman ditutup.')}}
+const date=d=>d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})
+function week(){
+ const now=new Date(),start=new Date()
+ start.setHours(0,0,0,0);start.setDate(now.getDate()-(now.getDay()+6)%7)
+ const logs=data.logs.filter(l=>l.time>=+start&&l.time<=+now),pct=Math.round(100*logs.length/data.goal)
+ return `<section class="box week"><div class="row"><h2>Target mingguan</h2><button onclick="settings()" aria-label="Ubah target">${icon('edit')}</button></div>
+ <div class="line"><div class="ring" style="--pct:${Math.min(pct,100)}%"><b>${pct}%</b></div><div><h2><span>${logs.length}</span> / ${data.goal} sesi</h2><p>${logs.length>=data.goal?'Target tercapai!':data.goal-logs.length+' sesi lagi minggu ini'}</p></div></div>
+ <div class="days">${'Sen Sel Rab Kam Jum Sab Min'.split(' ').map(day=>{
+ let html=`<div>${day}<b class="${date(start)==date(now)?'today':''} ${logs.some(l=>date(new Date(l.time))==date(start))?'done':''}">${start.getDate()}</b></div>`
+ start.setDate(start.getDate()+1);return html}).join('')}</div></section>`
+}
+const meta=i=>`<div class="meta">${icon('clock')}${plans[i][1]} menit<i></i>${icon('bar')}${plans[i][3].split('|').length} gerakan</div>`
+function cards(ids){return '<div class="cards">'+ids.map(i=>`<button class="card box" onclick="preview(${i})"><img src="${i}.jpg" alt=""><strong class="badge">${plans[i][2]}</strong><div class="row"><div><h3>${plans[i][0]}</h3>${meta(i)}</div><div class="round">${icon('arrow')}</div></div></button>`).join('')+'</div>'}
+function render(n=page){
+ if(page!==n)window.scrollTo(0,0)
+ page=n
+ $('nav').innerHTML=['Beranda','Latihan','Progres'].map((t,i)=>`<button onclick="render(${i})" class="${i==n?'active':''}" aria-current="${i==n?'page':'false'}">${icon(['home','bar','stats'][i])}${t}</button>`).join('')
+ $('.avatar').textContent=data.name.slice(0,2).toUpperCase()
+ const i=data.logs.length?(data.logs[0].id+1)%plans.length:0
+ $('main').innerHTML=n==0?`<div class="row"><div><h1>Halo, <b id="person"></b>!</h1><p>Siap untuk latihan hari ini?</p></div><div class="meta date">${icon('cal')}${new Date().toLocaleDateString('id-ID',{weekday:'long'})}, ${date(new Date())}</div></div>
+ <div class="grid"><section class="hero box" style="background-image:linear-gradient(90deg,#131619 1%,#131619e8 30%,#10131611 90%),url(${i}.jpg)"><div class="tag">${icon('bolt')} LATIHAN HARI INI</div><h2>${plans[i][0]}</h2>${meta(i)}<button class="primary" onclick="preview(${i})">${icon('play')} Mulai latihan</button></section>${week()}</div>
+ <div class="row"><h2>Pilihan latihan</h2><button class="link" onclick="render(1)">Lihat semua ${icon('arrow')}</button></div>${cards([1,2,3,0,4].filter(x=>x!=i).slice(0,3))}`:
+ n==1?'<h1>Semua latihan</h1>'+cards([0,1,2,3,4]):
+ `<h1>Progres saya</h1><div class="grid"><div class="box week"><h2>Riwayat latihan</h2><p>${data.logs.length} sesi selesai</p>${data.logs.map(l=>`<div class="entry row"><div>${plans[l.id][0]}<p>${date(new Date(l.time))}</p></div><span>${duration(l.seconds)}</span></div>`).join('')||'<button class="primary" onclick="render(1)">Pilih latihan</button>'}</div>${week()}</div>`
+ if(!n)$('#person').textContent=data.name
+}
+function show(title,body){
+ modal.innerHTML=`<div class="row"><h2>${title}</h2><button aria-label="Tutup" onclick="modal.close()">${icon('x')}</button></div>`+body
+ if(!modal.open)modal.showModal()
+}
+function settings(){
+ show('Profil & target',`<form><label>Nama<input maxlength="20" required pattern=".*\\S.*"></label><label>Target sesi per minggu<input type="number" min="1" max="21" required value="${data.goal}"></label><button class="primary">Simpan</button></form>`)
+ $('input').value=data.name
+ $('form').onsubmit=e=>{e.preventDefault();data.name=$('input').value.trim();data.goal=+$('input[type=number]').value;save();modal.close();render()}
+}
+const moves=i=>plans[i][3].split('|')
+function preview(i){
+ show(plans[i][0],`<p>${plans[i][2]} · Estimasi ${plans[i][1]} menit</p>${moves(i).map(m=>'<div class="entry">'+m+'</div>').join('')}<button class="primary" onclick="start(${i})">${icon('play')} Mulai sesi</button>`)
+}
+const duration=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
+function start(i){
+ let since=Date.now(),elapsed=0,running=true
+ const total=()=>elapsed+(running?Date.now()-since:0)
+ show(plans[i][0],`<div id="timer">00:00</div><button id="pause" class="sub">Jeda</button><p>Tandai setiap gerakan yang sudah selesai.</p>${moves(i).map(m=>`<button class="check">○ ${m}</button>`).join('')}<button class="primary" disabled id="finish">Selesaikan sesi</button>`)
+ const timer=$('#timer'),interval=setInterval(()=>timer.textContent=duration(Math.floor(total()/1000)),250)
+ modal.onclose=()=>{clearInterval(interval);modal.onclose=null}
+ $('#pause').onclick=e=>{elapsed=total();since=Date.now();running=!running;e.target.textContent=running?'Jeda':'Lanjutkan'}
+ document.querySelectorAll('.check').forEach(b=>b.onclick=()=>{b.textContent=(b.classList.toggle('checked')?'✓':'○')+b.textContent.slice(1);$('#finish').disabled=!!$('.check:not(.checked)')})
+ $('#finish').onclick=()=>{data.logs.unshift({id:i,time:Date.now(),seconds:Math.floor(total()/1000)});save();modal.close();render(2)}
+}
+render()
