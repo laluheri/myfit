@@ -10,13 +10,28 @@ const plans=[
 let data=JSON.parse(localStorage.getItem('myfit-v1')||'null')||{name:'Atlet',goal:3,logs:[]},page=0
 function save(){try{localStorage.setItem('myfit-v1',JSON.stringify(data))}catch{alert('Penyimpanan gagal. Data hanya tersedia sampai halaman ditutup.')}}
 const date=d=>d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})
+// Gross energy estimates, 2024 Adult Compendium. Cardio has four equal intervals.
+const mets=[3.5,3,(2.3+4.8+7.5+2.3)/4,2.3,3.5]
+function energy(i,seconds){
+ return data.weight ? mets[i]*3.5*data.weight*seconds/12000 : null
+}
+function kcal(value){
+ return value==null?'—':value.toLocaleString('id-ID',{maximumFractionDigits:1})+' kkal'
+}
+function weeklyEnergy(logs){
+ const tracked=logs.filter(l=>Number.isFinite(l.kcal))
+ const sum=tracked.reduce((n,l)=>n+l.kcal,0)
+ return '<div class="energy">'+(tracked.length||data.weight?
+  '<div>Estimasi minggu ini <span>'+kcal(sum)+'</span></div><small>'+tracked.length+' dari '+logs.length+' sesi dengan data kalori</small>':'')+
+  (!data.weight?'<button class="link" onclick="settings()">Atur berat untuk hitung kalori '+icon('arrow')+'</button>':'')+'</div>'
+}
 function week(){
  const now=new Date(),start=new Date()
  start.setHours(0,0,0,0);start.setDate(now.getDate()-(now.getDay()+6)%7)
  const logs=data.logs.filter(l=>l.time>=+start&&l.time<=+now),pct=Math.round(100*logs.length/data.goal)
  return `<section class="box week"><div class="row"><h2>Target mingguan</h2><button onclick="settings()" aria-label="Ubah target">${icon('edit')}</button></div>
  <div class="line"><div class="ring" style="--pct:${Math.min(pct,100)}%"><b>${pct}%</b></div><div><h2><span>${logs.length}</span> / ${data.goal} sesi</h2><p>${logs.length>=data.goal?'Target tercapai!':data.goal-logs.length+' sesi lagi minggu ini'}</p></div></div>
- <div class="days">${'Sen Sel Rab Kam Jum Sab Min'.split(' ').map(day=>{
+ ${weeklyEnergy(logs)}<div class="days">${'Sen Sel Rab Kam Jum Sab Min'.split(' ').map(day=>{
  let html=`<div>${day}<b class="${date(start)==date(now)?'today':''} ${logs.some(l=>date(new Date(l.time))==date(start))?'done':''}">${start.getDate()}</b></div>`
  start.setDate(start.getDate()+1);return html}).join('')}</div></section>`
 }
@@ -32,31 +47,35 @@ function render(n=page){
  <div class="grid"><section class="hero box" style="background-image:linear-gradient(90deg,#131619 1%,#131619e8 30%,#10131611 90%),url(${i}.jpg)"><div class="tag">${icon('bolt')} LATIHAN HARI INI</div><h2>${plans[i][0]}</h2>${meta(i)}<button class="primary" onclick="preview(${i})">${icon('play')} Mulai latihan</button></section>${week()}</div>
  <div class="row"><h2>Pilihan latihan</h2><button class="link" onclick="render(1)">Lihat semua ${icon('arrow')}</button></div>${cards([1,2,3,0,4].filter(x=>x!=i).slice(0,3))}`:
  n==1?'<h1>Semua latihan</h1>'+cards([0,1,2,3,4]):
- `<h1>Progres saya</h1><div class="grid"><div class="box week"><h2>Riwayat latihan</h2><p>${data.logs.length} sesi selesai</p>${data.logs.map(l=>`<div class="entry row"><div>${plans[l.id][0]}<p>${date(new Date(l.time))}</p></div><span>${duration(l.seconds)}</span></div>`).join('')||'<button class="primary" onclick="render(1)">Pilih latihan</button>'}</div>${week()}</div>`
+ `<h1>Progres saya</h1><div class="grid"><div class="box week"><h2>Riwayat latihan</h2><p>${data.logs.length} sesi selesai</p>${data.logs.map(l=>`<div class="entry row"><div>${plans[l.id][0]}<p>${date(new Date(l.time))}</p></div><div style="text-align:right">${duration(l.seconds)}<br><span>${l.kcal==null?"—":"≈ "+kcal(l.kcal)}</span></div></div>`).join('')||'<button class="primary" onclick="render(1)">Pilih latihan</button>'}</div>${week()}</div>`
  if(!n)$('#person').textContent=data.name
 }
 function show(title,body){
  modal.innerHTML=`<div class="row"><h2>${title}</h2><button aria-label="Tutup" onclick="modal.close()">${icon('x')}</button></div>`+body
  if(!modal.open)modal.showModal()
 }
-function settings(){
- show('Profil & target',`<form><label>Nama<input maxlength="20" required pattern=".*\\S.*"></label><label>Target sesi per minggu<input type="number" min="1" max="21" required value="${data.goal}"></label><button class="primary">Simpan</button></form>`)
+function settings(back){
+ show('Profil & target',`<form><label>Nama<input maxlength="20" required pattern=".*\\S.*"></label><label>Target sesi per minggu<input type="number" min="1" max="21" required value="${data.goal}"></label><label>Berat badan (kg, opsional)<input id="kg" type="number" inputmode="decimal" min="0.1" max="999" step="0.1" placeholder="Contoh 65" value="${data.weight??''}"></label><p>Berat disimpan di browser ini. Estimasi kalori mencakup energi istirahat selama timer berjalan. Hasil bergantung pada intensitas latihan.</p><button class="primary">Simpan</button></form>`)
  $('input').value=data.name
- $('form').onsubmit=e=>{e.preventDefault();data.name=$('input').value.trim();data.goal=+$('input[type=number]').value;save();modal.close();render()}
+ $('form').onsubmit=e=>{e.preventDefault();data.name=$('input').value.trim();data.goal=+$('input[type=number]').value;data.weight=Number($("#kg").value)||null;save();render();if(Number.isInteger(back))preview(back);else modal.close()}
 }
 const moves=i=>plans[i][3].split('|')
 function preview(i){
- show(plans[i][0],`<p>${plans[i][2]} · Estimasi ${plans[i][1]} menit</p>${exerciseRows(i)}<button class="primary" onclick="start(${i})">${icon('play')} Mulai sesi</button>`)
+ show(plans[i][0],`<p>${plans[i][2]} · Estimasi ${plans[i][1]} menit</p><div class="energy">${data.weight?'Estimasi untuk durasi ini <span>'+kcal(energy(i,plans[i][1]*60))+'</span>':''}<button class="link" onclick="settings(${i})">${data.weight?data.weight+" kg · Ubah berat":"Atur berat untuk hitung kalori"}</button></div>${exerciseRows(i)}<button class="primary" onclick="start(${i})">${icon('play')} Mulai sesi</button>`)
 }
 const duration=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
 function start(i){
  let since=Date.now(),elapsed=0,running=true
  const total=()=>elapsed+(running?Date.now()-since:0)
- show(plans[i][0],`<div id="timer">00:00</div><button id="pause" class="sub">Jeda</button><p>Tandai setiap gerakan yang sudah selesai.</p>${exerciseRows(i,true)}<button class="primary" disabled id="finish">Selesaikan sesi</button>`)
- const timer=$('#timer'),interval=setInterval(()=>timer.textContent=duration(Math.floor(total()/1000)),250)
+ show(plans[i][0],`<div id="timer">00:00</div><div style="text-align:center">${data.weight?'Estimasi <span id="burn">0 kkal</span>':''}</div><button id="pause" class="sub">Jeda</button><p>Tandai setiap gerakan yang sudah selesai.</p>${exerciseRows(i,true)}<button class="primary" disabled id="finish">Selesaikan sesi</button>`)
+ const timer=$('#timer'),burn=$('#burn'),interval=setInterval(()=>{
+  const seconds=Math.floor(total()/1000)
+  timer.textContent=duration(seconds)
+  if(burn)burn.textContent=kcal(energy(i,seconds))
+ },250)
  modal.onclose=()=>{clearInterval(interval);modal.onclose=null}
  $('#pause').onclick=e=>{elapsed=total();since=Date.now();running=!running;e.target.textContent=running?'Jeda':'Lanjutkan'}
  document.querySelectorAll('.check').forEach(b=>b.onclick=()=>{b.textContent=(b.classList.toggle('checked')?'✓':'○')+b.textContent.slice(1);$('#finish').disabled=!!$('.check:not(.checked)')})
- $('#finish').onclick=()=>{data.logs.unshift({id:i,time:Date.now(),seconds:Math.floor(total()/1000)});save();modal.close();render(2)}
+ $('#finish').onclick=()=>{const seconds=Math.floor(total()/1000);data.logs.unshift({id:i,time:Date.now(),seconds,kcal:energy(i,seconds)});save();modal.close();render(2)}
 }
 render()
